@@ -17,9 +17,7 @@
       "source": "./plugins/invoice-tools",
       "description": "Skills for invoice processing, Xero accounting, and tax calculations",
       "skills": [
-        "./skills/amazon-invoice",
         "./skills/corporation-tax",
-        "./skills/fps-payment",
         "./skills/uber-invoice",
         "./skills/verify-payslip",
         "./skills/xero-invoice-importer"
