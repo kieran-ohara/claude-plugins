@@ -51,7 +51,32 @@ jq -r 'select(.type=="user")
 
 Read the user's lines first and in full. Do **not** dump the assistant side — it is the bulk of the file and mostly your own output. Pull surrounding assistant turns only for a specific candidate you cannot interpret without them.
 
-### 3. Read What Is Already Recorded
+### 3. Read the User's Review Comments
+
+A review comment is a correction in the user's own words, pinned to the line it is about. Pull requests also show recurrence that no single session can: the same objection on three pull requests is a convention even if no session ever heard it said.
+
+Take the threads the user opened on the pull requests they most recently reviewed in this repo, which include the current branch's. One search covers them all:
+
+```bash
+LOGIN="$(gh api user --jq .login)"
+REPO="$(gh repo view --json nameWithOwner --jq .nameWithOwner)"
+gh api graphql -f q="repo:$REPO is:pr reviewed-by:$LOGIN sort:updated-desc" -f query='
+  query($q: String!) { search(query: $q, type: ISSUE, first: 20) { nodes {
+    ... on PullRequest { number reviewThreads(first: 50) { nodes { path
+      comments(first: 1) { nodes { author { login } body } } } } } } } }' \
+  --jq '.data.search.nodes[] | {n: .number, t: .reviewThreads.nodes[]}
+        | "\(.t.comments.nodes[0].author.login) #\(.n) \(.t.path): \(.t.comments.nodes[0].body)"' \
+  | grep "^$LOGIN "
+```
+
+Reading them:
+
+- **Only the first comment of a thread** is the user's point; replies are the conversation about it. Resolved and outdated threads count.
+- **A ruling is a correction** - "drop this test", "squash this into the happy path". **A question is friction** - "why this?", "what is this?" - evidence of a missing explanation or an unstated rule, not a rule itself.
+- **Teammates' comments are someone else's preference.** One that recurs may be a project convention for `./CLAUDE.md`; it never goes in the global file.
+- **On a remote other than GitHub**, skip this step unless its CLI exposes review threads.
+
+### 4. Read What Is Already Recorded
 
 Before proposing anything, know what is already written down. A candidate that restates existing guidance is noise:
 
@@ -63,7 +88,7 @@ cat "$HOME/.claude/projects/$SLUG"*/memory/*.md 2>/dev/null   # memory, across e
 
 Read memory across all the dirs from step 1, not just the current one. Memory written in one worktree is invisible from every other, so the dir you happen to be in is rarely the whole picture.
 
-### 4. Identify Candidates
+### 5. Identify Candidates
 
 Look for:
 
@@ -73,9 +98,9 @@ Look for:
 - **Stated preferences.** Explicit "I prefer", "I always", "we do it this way".
 - **Mental models.** A sentence that reveals how the user thinks about their own system — why a thing is arranged the way it is, not just what it is. These are easy to miss and often the most valuable, because they let you predict the next decision instead of asking.
 - **Vocabulary.** A domain word the user uses in a specific way.
-- **Memory already holding guidance.** A `type: feedback` memory is, by definition, how the user wants work done — so it belongs in a CLAUDE.md, not in a path-keyed store that no other worktree will load. Treat every one as a hoist candidate in its own right, even when the current session never touched the subject. Memory is a *source* here, not only the duplicate filter step 3 uses it as.
+- **Memory already holding guidance.** A `type: feedback` memory is, by definition, how the user wants work done — so it belongs in a CLAUDE.md, not in a path-keyed store that no other worktree will load. Treat every one as a hoist candidate in its own right, even when the current session never touched the subject. Memory is a *source* here, not only the duplicate filter step 4 uses it as.
 
-### 5. Apply the Bar
+### 6. Apply the Bar
 
 For each candidate, ask: **what will I do differently next session because this is written down?** If there is no clear answer, drop it.
 
@@ -90,7 +115,7 @@ Reject:
 
 **Rule of thumb on volume:** more than two or three candidates from a single session usually means the bar has slipped. Say you found nothing rather than padding.
 
-### 6. Route Each Survivor
+### 7. Route Each Survivor
 
 | Destination | Holds | Survives a worktree? | Example |
 |---|---|---|---|
@@ -102,9 +127,9 @@ If a candidate is a fact rather than an instruction, it belongs in memory, not C
 
 The third column inverts the convenience ordering: memory is the easiest store to write and the least likely to be read again. In a repo worked in worktrees, prefer a CLAUDE.md for anything that should outlive the branch, and leave memory for what is genuinely local and perishable.
 
-### 7. Present Before Writing
+### 8. Present Before Writing
 
-Show each survivor with the **user's actual words as evidence**, the proposed wording, and the destination. Never present a candidate you cannot quote.
+Show each survivor with the **user's actual words as evidence**, the proposed wording, and the destination. Never present a candidate you cannot quote. Cite a review comment by its pull request number.
 
 ```
 ## Candidate 1 — global CLAUDE.md
@@ -121,7 +146,7 @@ Why it earns a place: predicts the next placement decision instead of asking.
 
 Then use `AskUserQuestion` to confirm, per candidate — not one approval for the batch. The user may want one of three.
 
-### 8. Apply Narrowly
+### 9. Apply Narrowly
 
 - Add to the **existing** section that covers the topic. Only create a new heading when nothing fits.
 - Never reword, reorder, retitle, or tidy surrounding guidance. Edit narrowly; the diff should contain only what was approved.
