@@ -1,138 +1,117 @@
 ---
 name: babysit-pr
-description: Detect the PR for the current branch, rebase if behind base, check CI, fix failures, push, and use /loop to poll until green.
+description: Babysit the current branch's pull request on GitHub or Bitbucket through CI - stop if it is behind its base, fix failures, push, and poll with /loop until green.
 allowed-tools: Read, Grep, Glob, Bash, Edit, Write, AskUserQuestion, Skill
 ---
 
 # Babysit PR
 
-Shepherd the current branch's PR through CI. Detect the PR, check CI once, fix any failures, push, and hand off polling to `/loop`.
+The host decides the CLI:
+
+- **GitHub**: `origin` points at `github.com`. Use `gh`.
+- **Bitbucket**: `origin` points at `bitbucket.org` or a Bitbucket Data Center
+  host. Use `bkt`; its `--help` is the source of truth for commands and flags.
+
+Every other step runs the same on both hosts.
+
+To **poll**, use the `/loop` skill to re-run `/babysit-pr` every 5 minutes,
+tell the user polling is set up, and stop.
 
 ## Your Task
 
-### 1. Detect the PR
+### 1. Detect the Host and the Pull Request
 
-Find the PR associated with the current branch:
+Read the host from `origin`, then find the open pull request for the current
+branch and note its number, URL, title and base (target) branch.
 
-```bash
-gh pr view --json url,number,title --jq '{url, number, title}'
-```
+**Bitbucket:** `bkt pr list` has no branch filter, so list as JSON and match
+the source branch name against `git branch --show-current`. With `--mine
+--json`, `bkt` ignores `--state`; read `.state` from the JSON and keep only
+open pull requests. An empty listing can be a failed call: check the exit code
+and stderr before concluding there is no pull request.
 
-If no PR exists, tell the user and stop.
+If the host is neither GitHub nor Bitbucket, or the call succeeded and no open
+pull request matches, tell the user and stop.
 
-Report the PR URL and title to the user.
+Done when the pull request's URL and title are reported to the user.
 
 ### 2. Sync Local Branch
 
-Pull any remote changes (e.g. from a previous GitHub-side rebase):
+Pull remote changes to the branch, rebasing local commits on top.
 
-```bash
-git pull --rebase
-```
+Done when the local branch contains every commit on its remote counterpart.
 
 ### 3. Check if Branch is Behind Base
 
-Check whether the PR branch is behind its base branch using the compare API (more reliable than `mergeStateStatus` which can return `UNKNOWN`):
+Count the commits on the base that the branch lacks:
+`git fetch origin && git rev-list --count HEAD..origin/<base>`.
 
-```bash
-gh pr view --json baseRefName,headRefName --jq '{baseRefName, headRefName}'
-gh api repos/{owner}/{repo}/compare/{baseRefName}...{headRefName} --jq '{behind_by: .behind_by}'
-```
+If the count is greater than 0, tell the user how many commits behind the
+branch is and ask how to proceed:
 
-If `behind_by` is greater than 0:
+- **Rebase**: `git rebase origin/<base>`, then `git push --force-with-lease`.
+  The push starts a new CI run, so poll.
+- **Carry on**: proceed to step 4 with the branch as it is.
 
-1. Tell the user the branch is behind and you're rebasing via GitHub.
-2. Use the GitHub API to trigger an update (rebase):
-
-```bash
-gh api repos/{owner}/{repo}/pulls/{number}/update-branch -X PUT -f update_method=rebase
-```
-
-3. After triggering the rebase, use the `/loop` skill to re-run `/babysit-pr` every 5 minutes (the rebase will trigger a new CI run). Stop here.
-
-If not behind, proceed to step 4.
+Done when the count is 0 or the user has chosen.
 
 ### 4. Check CI Status
 
-Query the PR's check status:
+Read the pull request's checks.
 
-```bash
-gh pr checks
-```
+Done when the result falls in one of these, each with its next move:
 
-Categorise the result:
-- **All passed**: Tell the user "CI is green!" and stop.
-- **Still running**: Use the `/loop` skill to re-run `/babysit-pr` every 5 minutes. Tell the user you've set up polling and stop.
+- **All passed**: Tell the user "CI is green!" and go to step 9.
+- **Still running**: Poll.
 - **Failed**: Proceed to step 5.
 
 ### 5. Identify the Failure
 
-Get details of the failing check(s):
+Fetch the logs of every failing check.
 
-```bash
-gh pr checks --json name,state,detailsUrl --jq '.[] | select(.state == "FAILURE" or .state == "ERROR")'
-```
+**Bitbucket Data Center:** builds run on an external CI server. Follow the
+failing check's URL, and where its logs are out of reach, ask the user for
+them.
 
-For each failing check, fetch the build logs:
-
-```bash
-gh run view <run-id> --log-failed 2>&1 | tail -200
-```
-
-If the run ID is not directly available, list runs for the branch:
-
-```bash
-gh run list --branch $(git branch --show-current) --limit 5 --json databaseId,status,conclusion,name
-```
-
-Then view the failed run's logs.
+Done when every failing check has its logs in hand.
 
 ### 6. Diagnose and Fix
 
-Analyse the failure logs to determine the root cause. Common causes:
-- **Test failures**: Read the failing test and the code under test, then fix
-- **Lint / format errors**: Run the linter/formatter locally and fix
-- **Type errors**: Read the relevant files and fix type issues
-- **Build errors**: Read build output and fix
+Find the root cause in the logs and make the minimal fix. Ask the user first
+when the cause is ambiguous, or when the fix needs infrastructure changes (e.g.
+CDK, AWS config).
 
-Make the minimal fix needed. Run the relevant check locally to verify:
-- Tests: `yarn turbo test:unit` (or scoped to the affected workspace)
-- Lint: `npx prettier --check '**/*.{ts,tsx,md}'` in the relevant package
-- Types: `npx tsc --noEmit` in the relevant package
+Verify with the same check the CI job ran, using the repository's own scripts
+(`package.json`, `Makefile`, the CI config).
+
+Done when the check that failed in CI passes locally.
 
 ### 7. Commit and Push
 
-Once the local check passes:
+1. Stage the changed files by name.
+2. Make a new commit with a plain, descriptive message explaining the fix.
+3. Push.
 
-1. Stage only the changed files (never `git add .` or `git add -A`)
-2. Commit with a plain, descriptive message explaining the fix
-3. Push to the remote branch:
-
-```bash
-git push
-```
+Done when the push succeeds.
 
 ### 8. Loop
 
-After pushing a fix, use the `/loop` skill to re-run `/babysit-pr` every 5 minutes so that the next CI run is checked automatically.
-
-If this is already the 3rd fix attempt (check git log for previous fix commits on this branch since the last non-fix commit), present a summary of what was tried and ask the user how to proceed instead of looping.
+On the 3rd fix attempt (fix commits on this branch since the last non-fix
+commit, per `git log`), present a summary of what was tried and ask the user
+how to proceed. Otherwise poll.
 
 ### 9. Report
 
 Once CI is green, tell the user:
-- The PR URL
+
+- The pull request URL
 - How many fix iterations were needed
 - A brief summary of what was fixed
 
 ## Constraints
 
-- NEVER use `git add .` or `git add -A` — always stage specific files
-- NEVER amend existing commits
-- NEVER force push
-- NEVER use conventional commit prefixes (no `feat:`, `fix:`, etc.)
-- NEVER make changes unrelated to fixing the CI failure
-- NEVER poll CI with sleep loops — use `/loop` instead
-- Maximum 3 fix-and-push iterations before asking the user
-- If the failure is ambiguous or unclear, ask the user rather than guessing
-- If a failure requires infrastructure changes (e.g. CDK, AWS config), ask the user before proceeding
+- Every change fixes the CI failure; nothing else rides along.
+- Push fast-forward; force-push (`--force-with-lease`) only when the user chose
+  to rebase in step 3.
+- NEVER use `git add .` or `git add -A`, amend a commit, use conventional
+  commit prefixes (`feat:`, `fix:`), or wait on CI with `sleep`.
