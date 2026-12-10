@@ -1,6 +1,6 @@
 ---
 name: audit-claude-md
-description: Audit a CLAUDE.md - which rules to cut, scope, enforce, merge or reword - and report them ranked.
+description: Audit a CLAUDE.md - which rules to cut, scope, enforce, merge, reconcile or reword - and report them ranked.
 disable-model-invocation: true
 allowed-tools: Read, Grep, Glob, Bash, Edit, AskUserQuestion
 ---
@@ -24,10 +24,20 @@ Read the file whole, with every file it `@`-imports. Record each line count,
 and list every heading with its line span, down to the lowest level that
 carries rules of its own.
 
-## 2. Give every heading a verdict
+Then read the files that load alongside it in the same session: the global
+file, every CLAUDE.md in the project's parent directories, and their
+`@`-imports. These are read for "Conflicts" only; their rules get no verdict.
 
-Ask three questions of each heading's rules, in order. The first "no"
-decides the verdict; three "yes" answers make it a **keep**.
+Done when every heading of the audited file is listed and every file that
+loads alongside it has been read.
+
+## 2. Judge
+
+Work through four passes in order. Each works on what the passes before it
+kept.
+
+**Verdicts.** Ask three questions of each heading's rules, in order. The
+first "no" decides the verdict; three "yes" answers make it a **keep**.
 
 1. **Does every session need it?** No: **scope** it, and name the home from
    "Choose the home".
@@ -38,11 +48,7 @@ decides the verdict; three "yes" answers make it a **keep**.
 
 A heading whose rules split gets a verdict for each part.
 
-Then check what is kept against "Wording" and "Conflicts", and check that
-every file, command, flag and tool it names still exists. Record each
-failure as a **reword** beside the verdict, quoting the wording.
-
-Then list every rule with two homes, each a **merge**:
+**Merges.** List every rule with two homes in the audited file:
 
 - **Across sections**: one rule under two headings.
 - **Within a section**: bullets that say one thing in different words, or a
@@ -50,11 +56,19 @@ Then list every rule with two homes, each a **merge**:
 - **General and special case**: a specific rule a fuller one already covers.
 
 A merge keeps every distinct point from each copy and drops only the
-repetition, in the section the rule belongs to. Two rules that pull in
-different directions go under "Conflicts".
+repetition, in the section the rule belongs to.
 
-Done when every heading from step 1 has a verdict and every section has
-been read against every other and against itself.
+**Conflicts.** Check each kept rule against "Conflicts": against the rest of
+the audited file and against every file read alongside it. Record each as a
+**reconcile**, quoting both rules and their files.
+
+**Rewords.** Check what is kept against "Wording", and check that every
+file, command, flag and tool it names still exists. Record each failure as a
+**reword**, quoting the wording.
+
+Done when every heading has a verdict, every section has been read against
+every other and against itself, and every kept rule has been read against
+the files that load alongside it.
 
 ## 3. Report
 
@@ -63,20 +77,49 @@ Set them against "Size".
 
 Then one table, ranked by always-loaded lines removed for the least risk:
 heading, lines, verdict, where it would go, and the reason in a sentence.
-Follow it with the merges and rewords, each showing the wording as it is
-and as it would be.
+Follow it with the merges, the reconciles and the rewords, each showing the
+wording as it is and as it would be.
 
 Say which recommendations rest on guidance alone; the user is choosing with
 that in view.
 
 ## 4. Apply the user's picks
 
-Ask which rows to act on. A delete, a merge or a reword is an edit, made as
-shown in the report. A scope or an enforce creates something new - a rules
-file, a skill, a hook - so propose its content and wait for a yes before
-writing it.
+Ask which rows to act on. A delete, a merge, a reconcile or a reword is an
+edit, made as shown in the report; a reconcile that changes a file other
+than the audited one names that file before the edit. A scope or an enforce
+creates something new - a rules file, a skill, a hook - so propose its
+content and wait for a yes before writing it.
 
 Close by naming the files left modified and the rows left unpicked.
+
+## Choose the home
+
+| The rule holds for | Home |
+|---|---|
+| Every session, everywhere | The global file, kept short |
+| One directory tree | A CLAUDE.md in that tree's root |
+| One file type | A path-scoped rule (`paths:`) |
+| A procedure the user asks for by name | A skill |
+| A mechanical requirement with no exceptions | A hook, deny rule, setting or lint |
+| How responses read | An output style |
+
+- A guideline that must shape work nobody asked for stays always-on. A skill
+  is often not invoked, so it suits only what the user triggers.
+- A path-scoped rule loads when a matching file is read or written. It is
+  absent while planning and during tasks such as committing, so git and pull
+  request rules cannot live in one.
+- An `@` import, and a rules file with no `paths:`, load with the file that
+  names them. They organise; they save nothing.
+- Keep the set of hooks small. A rule Claude could weigh for itself is a
+  guideline, not a hook.
+- A rule that matters late in a long session is followed less reliably
+  there; it is a candidate for tooling.
+- Where the file sets its own git or pull request rules, recommend turning
+  off the built-in ones (`includeGitInstructions`), so two sets do not
+  compete.
+- Skill descriptions share a fixed budget and the least-used are dropped
+  first. Many skills is its own cost.
 
 ## What belongs
 
@@ -99,33 +142,20 @@ Delete:
 - Text generated by a tool and never edited.
 
 A rule that asks for more process costs steps on every task it touches.
-State the minimum requirement.
+State the minimum requirement. Where a rule's need is in doubt, the test is
+to remove it and watch whether the mistake returns.
 
-## Choose the home
+## Conflicts
 
-| The rule holds for | Home |
-|---|---|
-| Every session, everywhere | The global file, kept short |
-| One directory tree | A CLAUDE.md in that tree's root |
-| One file type | A path-scoped rule (`paths:`) |
-| A procedure the user asks for by name | A skill |
-| A mechanical requirement with no exceptions | A hook, deny rule, setting or lint |
-| How responses read | An output style |
+Files that load together are joined, and none outranks another. Where two
+rules disagree, either may be followed.
 
-- A guideline that must shape work nobody asked for stays always-on. A skill
-  is often not invoked, so it suits only what the user triggers.
-- A path-scoped rule loads when a matching file is read or written. It is
-  absent while planning and during tasks such as committing, so git and pull
-  request rules cannot live in one.
-- An `@` import, and a rules file with no `paths:`, load with the file that
-  names them. They organise; they save nothing.
-- Keep the set of hooks small. A rule Claude could weigh for itself is a
-  guideline, not a hook.
-- Where the file sets its own git or pull request rules, recommend turning
-  off the built-in ones (`includeGitInstructions`), so two sets do not
-  compete.
-- Skill descriptions share a fixed budget and the least-used are dropped
-  first. Many skills is its own cost.
+- A conflict is two rules that ask for different actions on the same task.
+  Two rules that say the same thing are a merge.
+- A rule that says it overrides another still leaves both in force. Count it
+  as a conflict.
+- Recommend removing the conflict, not declaring a winner: narrow one rule
+  so the two no longer meet, or delete one.
 
 ## Wording
 
@@ -138,31 +168,12 @@ State the minimum requirement.
   rule needs none.
 - Keep the rule terse and put long examples where they load on demand.
 
-## Conflicts
-
-Files that load together are joined, and none outranks another. Where two
-rules disagree, either may be followed.
-
-- Recommend removing the conflict, not declaring a winner.
-- Check each rule against the others that apply to the same task: every
-  extra rule in force lowers the chance that all are followed.
-
 ## Size
 
 Aim for under 200 lines a file. Line count is a stand-in for three better
 questions:
 
-- How many rules bear on a typical task?
+- How many rules bear on a typical task? Every extra rule in force lowers
+  the chance that all are followed.
 - How many still oppose what the model does unprompted?
 - Which have been broken recently?
-
-## Maintenance
-
-- Additions outrun removals unless something is pruned with each addition.
-- Test a doubtful rule by removing it and watching whether the mistake
-  returns.
-- Review a change to the file as you would a change to code.
-- A rule that matters late in a long session is followed less reliably
-  there; it is a candidate for tooling.
-- `/context all` shows what loads; `/doctor prompt-audit` flags stale
-  wording, dead references and contradictions.
