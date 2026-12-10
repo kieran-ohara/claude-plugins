@@ -31,6 +31,7 @@
       "description": "Agents and skills for development workflows including git analysis, GitHub PR management, and domain modeling",
       "skills": [
         "./skills/analyse-use-cases",
+        "./skills/audit-claude-md",
         "./skills/babysit-pr",
         "./skills/changeset",
         "./skills/cv-commit-analyzer",
