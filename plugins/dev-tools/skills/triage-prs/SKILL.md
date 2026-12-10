@@ -109,7 +109,7 @@ everything is mergeable and fully approved, say that plainly — no ceremony.
 Blocker explanations earn their place by being specific. Name the thing and
 link it:
 
-- **CI red** — name the failing check and give its URL. Offer `/babysit-pr`,
+- **CI red** — name the failing check and give its URL. Offer `/make-pr-pass-ci`,
   which will diagnose and fix it.
 - **Conflicts** — list the conflicting files from `conflicts.files`. They came
   from a real merge, so they are accurate.

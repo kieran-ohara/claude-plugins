@@ -32,7 +32,7 @@
       "skills": [
         "./skills/analyse-use-cases",
         "./skills/audit-claude-md",
-        "./skills/babysit-pr",
+        "./skills/make-pr-pass-ci",
         "./skills/changeset",
         "./skills/cv-commit-analyzer",
         "./skills/deploy",

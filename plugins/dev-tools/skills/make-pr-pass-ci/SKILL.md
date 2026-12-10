@@ -1,10 +1,10 @@
 ---
-name: babysit-pr
-description: Babysit the current branch's pull request on GitHub or Bitbucket through CI - stop if it is behind its base, fix failures, push, and poll with /loop until green.
+name: make-pr-pass-ci
+description: Make the current branch's pull request pass CI on GitHub or Bitbucket - fix failing checks, push, and poll with /loop until green.
 allowed-tools: Read, Grep, Glob, Bash, Edit, Write, AskUserQuestion, Skill
 ---
 
-# Babysit PR
+# Make PR Pass CI
 
 The host decides the CLI:
 
@@ -12,9 +12,7 @@ The host decides the CLI:
 - **Bitbucket**: `origin` points at `bitbucket.org` or a Bitbucket Data Center
   host. Use `bkt`; its `--help` is the source of truth for commands and flags.
 
-Every other step runs the same on both hosts.
-
-To **poll**, use the `/loop` skill to re-run `/babysit-pr` every 5 minutes,
+To **poll**, use the `/loop` skill to re-run `/make-pr-pass-ci` every 5 minutes,
 tell the user polling is set up, and stop.
 
 ## Your Task
@@ -41,19 +39,21 @@ Pull remote changes to the branch, rebasing local commits on top.
 
 Done when the local branch contains every commit on its remote counterpart.
 
-### 3. Check if Branch is Behind Base
+### 3. Check the Branch Is Current Enough
 
-Count the commits on the base that the branch lacks:
-`git fetch origin && git rev-list --count HEAD..origin/<base>`.
+Whether the pull request must be up to date with its base, and how it is
+brought up to date, belong to the repository and the client. Read both from
+the context: instructions in force, repository conventions, the host's
+merge requirements. Where the context does not say, ask the user whether
+catching up with the base is part of the flow, and how.
 
-If the count is greater than 0, tell the user how many commits behind the
-branch is and ask how to proceed:
+When it is part of the flow, count the commits on the base the branch
+lacks (`git fetch origin && git rev-list --count HEAD..origin/<base>`).
+If any, bring the branch up to date the way the context or the user says.
+The new push starts a new CI run, so poll.
 
-- **Rebase**: `git rebase origin/<base>`, then `git push --force-with-lease`.
-  The push starts a new CI run, so poll.
-- **Carry on**: proceed to step 4 with the branch as it is.
-
-Done when the count is 0 or the user has chosen.
+Done when catching up is ruled out of the flow, the count is 0, or the
+branch has been brought up to date.
 
 ### 4. Check CI Status
 
@@ -111,7 +111,7 @@ Once CI is green, tell the user:
 ## Constraints
 
 - Every change fixes the CI failure; nothing else rides along.
-- Push fast-forward; force-push (`--force-with-lease`) only when the user chose
-  to rebase in step 3.
+- Push fast-forward, except where step 3's way of catching up requires
+  otherwise.
 - NEVER use `git add .` or `git add -A`, amend a commit, use conventional
   commit prefixes (`feat:`, `fix:`), or wait on CI with `sleep`.
