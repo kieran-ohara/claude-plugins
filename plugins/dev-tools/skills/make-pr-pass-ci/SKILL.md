@@ -1,6 +1,6 @@
 ---
 name: make-pr-pass-ci
-description: Make the current branch's pull request pass CI on GitHub or Bitbucket - fix failing checks, push, and poll with /loop until green.
+description: Make the current branch's pull request pass CI on GitHub or Bitbucket - resolve merge conflicts, fix failing checks, and poll with /loop until green.
 allowed-tools: Read, Grep, Glob, Bash, Edit, Write, AskUserQuestion, Skill
 ---
 
@@ -39,21 +39,35 @@ Pull remote changes to the branch, rebasing local commits on top.
 
 Done when the local branch contains every commit on its remote counterpart.
 
-### 3. Check the Branch Is Current Enough
+### 3. Check the Branch Against Its Base
 
-Whether the pull request must be up to date with its base, and how it is
-brought up to date, belong to the repository and the client. Read both from
-the context: instructions in force, repository conventions, the host's
-merge requirements. Where the context does not say, ask the user whether
-catching up with the base is part of the flow, and how.
+How the branch **catches up** with its base - rebase or merge - belongs to
+the repository and the client. Read it from the context: instructions in
+force, repository conventions, the host's merge requirements. Where nothing
+says, rebase and push with `--force-with-lease`.
 
-When it is part of the flow, count the commits on the base the branch
-lacks (`git fetch origin && git rev-list --count HEAD..origin/<base>`).
-If any, bring the branch up to date the way the context or the user says.
-The new push starts a new CI run, so poll.
+Fetch `origin`, then take each case in turn.
 
-Done when catching up is ruled out of the flow, the count is 0, or the
-branch has been brought up to date.
+**Conflicts.** A conflict blocks the merge on every host. Check with
+`git merge-tree --write-tree --name-only origin/<base> HEAD`: exit code 1
+means the branch conflicts, and the output lists the conflicting files. On a
+conflict:
+
+1. Catch up, resolving each conflict so both sides' changes survive.
+   Regenerate a conflicted lockfile with the package manager's install rather
+   than picking a side. Where a conflict's right resolution is unclear, abort
+   and ask the user.
+2. Verify with the repository's own checks, as in step 6.
+3. Push, tell the user which files conflicted and how each was resolved, and
+   poll.
+
+**Behind.** Whether the branch must hold every commit on its base is also the
+context's call, and an answer the user gave earlier in the session is part of
+that context; where nothing says, ask the user. When it must and the
+branch lacks commits on `origin/<base>`, catch up, push, and poll.
+
+Done when the branch merges cleanly into its base, and either holds every
+commit on it or is allowed to lag.
 
 ### 4. Check CI Status
 
@@ -61,7 +75,7 @@ Read the pull request's checks.
 
 Done when the result falls in one of these, each with its next move:
 
-- **All passed**: Tell the user "CI is green!" and go to step 9.
+- **All passed**: Go to step 9.
 - **Still running**: Poll.
 - **Failed**: Proceed to step 5.
 
@@ -94,7 +108,7 @@ Done when the check that failed in CI passes locally.
 
 Done when the push succeeds.
 
-### 8. Loop
+### 8. Cap the Fix Attempts
 
 On the 3rd fix attempt (fix commits on this branch since the last non-fix
 commit, per `git log`), present a summary of what was tried and ask the user
@@ -102,7 +116,7 @@ how to proceed. Otherwise poll.
 
 ### 9. Report
 
-Once CI is green, tell the user:
+Tell the user CI is green, with:
 
 - The pull request URL
 - How many fix iterations were needed
@@ -110,8 +124,8 @@ Once CI is green, tell the user:
 
 ## Constraints
 
-- Every change fixes the CI failure; nothing else rides along.
-- Push fast-forward, except where step 3's way of catching up requires
-  otherwise.
+- Every change fixes a CI failure or a merge conflict; nothing else rides
+  along.
+- Push fast-forward, except after a step 3 rebase.
 - NEVER use `git add .` or `git add -A`, amend a commit, use conventional
   commit prefixes (`feat:`, `fix:`), or wait on CI with `sleep`.
