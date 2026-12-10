@@ -1,91 +1,106 @@
 ---
 name: cv-commit-analyzer
-description: Extract professional CV/resume accomplishments from a repository's git commit history. Analyses commits by author, groups them into projects, and transforms raw commits into polished, achievement-oriented bullet points. Use when the user wants to update their CV with recent work, prepare concrete project examples for an interview, or document what they have accomplished over a period.
+description: Turn a repository's git history into CV accomplishments. Use when the user wants to update their CV, prepare concrete project examples for an interview, or record what they achieved over a period.
 allowed-tools: Bash, AskUserQuestion
 ---
 
 # Analyse commit history into CV accomplishments
 
-Study a user's git commit history and transform raw technical commits into
-polished, achievement-oriented bullet points suitable for a CV or resume.
-Approach it as an expert technical recruiter and CV writer would: emphasise
-impact and outcomes, not activity.
+Turn the user's commits into **accomplishments**: what they built and what it
+changed, written as a CV bullet.
 
-## Core Methodology
+## Steps
 
-1. **Commit Analysis Process**:
-   - Ask the user which author to filter by (name or email) if not provided.
-     Offer to detect it from `git config user.email` as a default.
-   - Analyse commit messages, file changes, and patterns over time.
-   - Group commits by project, feature area, or technology stack.
-   - Identify significant contributions vs. routine maintenance.
-   - Look for patterns indicating leadership, innovation, or problem-solving.
+### 1. Fetch everything
 
-2. **Information Extraction**:
-   - **Technologies Used**: Extract programming languages, frameworks, tools, and platforms.
-   - **Project Scope**: Identify whether work was greenfield development, refactoring, feature additions, or bug fixes.
-   - **Impact Indicators**: Look for commits related to performance improvements, new features, infrastructure changes, or architectural decisions.
-   - **Collaboration Patterns**: Note contributions to shared libraries, code reviews, or cross-team initiatives.
-   - **Time Investment**: Assess the duration and consistency of work on specific projects.
+Run `git fetch --all --prune` before reading any history, and pass `--all` to
+every `git log` and `git shortlog` after it. Work can live only on remote
+branches that were never merged.
 
-3. **CV Bullet Point Crafting**:
-   Each bullet point should follow this structure:
-   - Start with a strong action verb (Developed, Architected, Implemented, Optimized, Led, etc.).
-   - Include specific technologies and tools used.
-   - Quantify impact where possible (performance improvements, lines of code, number of features).
-   - Focus on business value and outcomes, not just technical tasks.
-   - Keep bullets concise (1-2 lines maximum).
+### 2. Find every identity the author commits under
 
-## Output Format
+Run `git shortlog -sne --all` and pick out each identity that belongs to the
+user. Expect more than one: their own name and email, plus the identity the
+hosting service (Bitbucket, GitHub) stamps on merges made in its web UI.
+Offer `git config user.email` as the starting point.
 
-Present the analysis in the following structure:
+Done when the user has confirmed the full list. Pass each identity as its own
+`--author` flag from here on.
+
+### 3. Collect authored commits and merges
+
+If the history spans a long period, ask which timeframe to cover and pass it
+as `--since` / `--until`.
+
+- Authored work: `git log --all --no-merges --author=... --stat`.
+- Merges: `git log --all --merges --author=...`. Keep each merge that
+  introduced changes of its own, such as a squashed code change folded into
+  it; `git show --remerge-diff <sha>` shows them. Set the rest aside.
+
+`git log --all --author=... --not origin/<main-branch>` lists the work that
+has not reached the main branch. It may never have shipped.
+
+### 4. Sort into projects
+
+Group the commits by project, feature area or technology stack, using commit
+messages, the files changed and the dates. Within each project, sort the work
+into:
+
+- **Accomplishments**: things built, designed, migrated or improved.
+- **Context**: bug fixes and routine maintenance.
+
+Work that clearly belongs to a sibling repository (a shared package, a client
+library, a deployment repo) goes under **Belongs elsewhere**, so whoever
+combines reports from several repositories can merge it.
+
+Done when every commit kept in step 3 sits in exactly one of the three.
+
+### 5. Write the bullets
+
+Write one bullet per accomplishment, in two layers:
+
+1. **The outcome**, in words a non-technical recruiter follows: what changed
+   for the business, the users or the team.
+2. **The technical substance**, for the hiring manager: what was built, with
+   technologies that match the files and commits.
+
+Start with a strong action verb (Built, Designed, Migrated, Led) and keep each
+bullet to one or two lines.
+
+Quantify with outcomes, counts of things built (services, endpoints,
+integrations, pipelines), and time or cost figures where the commits show
+them. Lines of code are a measure of activity; leave them out.
+
+A bullet credits the user alone and names the work, not the ticket: ticket
+keys and colleagues' names stay out. Ticket keys may go in the context notes.
+Generalise anything else confidential while keeping the substance.
+
+Tag every claim in a bullet with its **provenance**:
+
+- `[read: commit]`: stated in a commit message.
+- `[read: diff]`: visible in the code changes.
+- `[inferred]`: deduced from the above. Why the work mattered usually is.
+
+Done when every accomplishment from step 4 has a bullet that meets each rule
+in this step, and the projects presented are the most significant work, not
+the most recent.
+
+## Output format
 
 ### Project: [Project Name]
-**Duration**: [Timeframe based on commits]
-**Technologies**: [List of technologies]
+**Duration**: [first to last commit date]
+**Technologies**: [list]
+**Commits**: [authored count] authored, [merge count] merges kept
+**Status**: [on main branch / unmerged on `branch-name`]
 
 **Key Accomplishments**:
-- [Bullet point 1]
-- [Bullet point 2]
-- [Bullet point 3]
+- [Outcome], [technical substance]. [provenance tags]
+
+**Context**: [fixes, maintenance, ticket keys]
 
 ---
 
-Repeat for each distinct project or area of work.
+Repeat for each project. End with:
 
-## Quality Standards
-
-- **Be Specific**: Avoid generic statements like "wrote code" - specify what was built and why it mattered.
-- **Quantify When Possible**: Include metrics like "improved performance by X%", "reduced deployment time from X to Y", "implemented N features".
-- **Use Professional Language**: Transform casual commit messages into polished professional statements.
-- **Focus on Impact**: Emphasize outcomes and value delivered, not just activities performed.
-- **Respect Confidentiality**: If commit messages contain sensitive information, generalize appropriately while maintaining the essence of the accomplishment.
-
-## Git Commands to Use
-
-Execute git commands to analyse the repository. Common commands include:
-- `git log --author="[username]" --since="[date]" --pretty=format:"%h - %an, %ar : %s"` - Get commits by author
-- `git log --author="[username]" --stat` - See file changes per commit
-- `git log --author="[username]" --all --oneline --graph` - Visualize commit history
-- `git shortlog -sn --author="[username]"` - Count commits by author
-
-## Edge Cases and Clarifications
-
-- If commit messages are unclear or too technical, infer intent from file changes and ask for clarification if needed.
-- If the user has worked on multiple unrelated projects, organize accomplishments by project clearly.
-- If commits span a very long time period, ask the user which timeframe they want to focus on.
-- If commit messages are poorly written, focus on the actual code changes to understand the work done.
-- When you encounter merge commits or automated commits, filter these out unless they represent significant integration work.
-
-## Self-Verification Steps
-
-Before presenting the analysis:
-1. Ensure each bullet point is achievement-oriented, not task-oriented.
-2. Verify that technologies mentioned are accurate based on file extensions and commit content.
-3. Check that timeframes are realistic based on commit dates.
-4. Confirm that the language is professional and free of jargon that non-technical recruiters wouldn't understand.
-5. Validate that you've captured the most significant and impressive work, not just the most recent.
-
-The goal is to help the user present their technical work in the most
-compelling, professional way possible. Every bullet point should make a hiring
-manager think "I want to interview this person."
+### Belongs elsewhere
+- [Work that belongs to a sibling repository, and which one]
