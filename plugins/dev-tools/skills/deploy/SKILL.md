@@ -97,6 +97,16 @@ Collect results from all agents. Present a summary:
 |---------|--------|-------|
 ```
 
+### 7. Verify
+
+A deploy that reports `UPDATE_COMPLETE` / `CREATE_COMPLETE` (the `✅` line)
+has shipped the code, provided the build ran fresh first. Do not download or
+grep the deployed bundle to confirm the new code is present.
+
+Offer to verify each deployed package by exercising its behaviour: invoke the
+function or publish the triggering event, then check the output, logs or
+traces (e.g. Langfuse).
+
 ## Constraints
 
 - ALWAYS wait for user confirmation before deploying
