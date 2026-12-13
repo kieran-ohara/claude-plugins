@@ -28,8 +28,13 @@ Then read the files that load alongside it in the same session: the global
 file, every CLAUDE.md in the project's parent directories, and their
 `@`-imports. These are read for "Conflicts" only; their rules get no verdict.
 
-Done when every heading of the audited file is listed and every file that
-loads alongside it has been read.
+Then read `.claude/audit-claude-exceptions.md` at the root of the repository
+that holds the audited file, where it exists. Each entry names a heading the
+user has decided stays where it is, and why. Those headings get no verdict.
+
+Done when every heading of the audited file is listed, every file that
+loads alongside it has been read, and the exceptions file has been read
+where there is one.
 
 ## 2. Judge
 
@@ -83,6 +88,8 @@ wording as it is and as it would be.
 Say which recommendations rest on guidance alone; the user is choosing with
 that in view.
 
+List the headings kept by exception in one line, with no table row.
+
 ## 4. Apply the user's picks
 
 Ask which rows to act on. A delete, a merge, a reconcile or a reword is an
@@ -90,6 +97,9 @@ edit, made as shown in the report; a reconcile that changes a file other
 than the audited one names that file before the edit. A scope or an enforce
 creates something new - a rules file, a skill, a hook - so propose its
 content and wait for a yes before writing it.
+
+When the user turns a verdict down for a reason that will hold at the next
+audit, offer to add the heading and the reason to the exceptions file.
 
 Close by naming the files left modified and the rows left unpicked.
 
