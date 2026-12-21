@@ -1,6 +1,7 @@
 ---
 name: gauntlet-research
-description: Gauntlet research - find precedent on Mobbin for a brief's design questions and lay the plan and findings out on the canvas. Use when the user asks for gauntlet research, or for precedent from other apps against a brief.
+description: Find precedent on Mobbin for a brief's design questions and lay the plan and findings out on the canvas.
+disable-model-invocation: true
 allowed-tools: Read, Write, Bash, Agent, AskUserQuestion
 ---
 
