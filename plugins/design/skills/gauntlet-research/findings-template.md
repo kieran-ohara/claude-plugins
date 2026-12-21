@@ -8,7 +8,8 @@
 
 ### <pattern name>
 
-<What the screens do, in a sentence or two.>
+<What the screens do, in a sentence or two. Mark any fine detail read from
+a preview as (unconfirmed).>
 
 **For <product>:** <what this means for the product being designed>
 

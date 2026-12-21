@@ -1,6 +1,6 @@
 ---
 name: gauntlet-research
-description: Run gauntlet research on Mobbin - turn a brief into weighted research tracks, search Mobbin for real product screens with one agent per track, and lay the plan and findings out as boards on the canvas. Use when the user asks for gauntlet research, precedent research, "what do other apps do for X", or wants Mobbin screens gathered against a brief.
+description: Gauntlet research - find precedent on Mobbin for a brief's design questions and lay the plan and findings out on the canvas. Use when the user asks for gauntlet research, or for precedent from other apps against a brief.
 allowed-tools: Read, Write, Bash, Agent, AskUserQuestion
 ---
 
@@ -18,11 +18,11 @@ Say this up front, before anything else:
 
 > mobbin.com must be an allowed domain, or no screens can be downloaded.
 
-Then run one quick test download before planning: a single Mobbin
-`search_screens` call with `limit: 1`, and download that result's `image_url`
-to a scratch directory. If the download fails, stop and report it. Searches
-still work without the domain, so a run that skips this check only finds out
-at step 4, after every agent has spent its searches.
+Then run one test download: a single Mobbin `search_screens` call with
+`limit: 1`, and download that result's `image_url` to a scratch directory.
+Searches work without the domain and only downloads fail, so this is the one
+check that catches it before the agents spend their searches. The step is done
+when the image file is on disk; if the download fails, stop and report it.
 
 ## 2. Plan
 
@@ -41,7 +41,8 @@ Write the plan before any search.
    tracks with their weights, plus one board per track holding its questions,
    searches, "a good find" and "not this".
 
-Add new boards only. Never move or edit an existing board.
+The step is done when the overview board and every track board are on the
+canvas.
 
 ## 3. Search
 
@@ -51,50 +52,48 @@ rules below verbatim, and the absolute path to
 `${CLAUDE_PLUGIN_ROOT}/skills/gauntlet-research/findings-template.md` (this
 skill's own directory if that variable is unset).
 
+The step is done when every agent has returned findings in the template's
+format.
+
 ### Shared rules
 
 - **Fixed search settings.** Every `search_screens` call uses `mode: deep`,
   `limit: 20`, `image_format: jpg`, `output_destination: design_tool`, and the
   same `task_intent` across all agents. Platform is whatever the track names.
-- **One idea per query.** A screen type plus the kind of app; no stacked
-  elements, no style words. Search two ideas separately.
+- **One idea per query**: a screen type plus the kind of app. A second idea
+  gets its own search.
 - **A cap of 12 searches** per agent.
-- **Look at every image.** Judge a screen by what the preview shows, not by
-  its title, tags or app name.
-- **Prefer screens inside a real product** (a dashboard, an inbox, a settings
-  page in use) over marketing pages, landing pages and app store art.
+- **Look at every image** before keeping or rejecting its screen.
+- **Prefer in-product screens** (a dashboard, an inbox, a settings page in
+  use) over marketing pages, landing pages and app store art.
 - **Keep 6 to 12 screens per track, and up to 4 per pattern.**
-- **The "likely in" apps are guesses.** Search for the pattern, not the app;
-  most named apps never surface.
-- **Low-resolution previews cannot confirm fine details** - tabular numerals,
-  exact type weights, hairline borders. Note them as unconfirmed.
-- **Pass Mobbin's `ai_usage_notice` on word for word**, as its own block, and
-  likewise any Mobbin access error.
-- Write findings in the shared format in `findings-template.md`.
+- **Search for the pattern, and treat the "likely in" apps as guesses.** Most
+  named apps never surfaced in past runs.
+- **Mark fine details as unconfirmed** - tabular numerals, exact type weights,
+  hairline borders. Low-resolution previews cannot confirm them.
+- **Return Mobbin's `ai_usage_notice`, and any Mobbin access error, word for
+  word** in the findings, so it reaches the user unchanged.
 
 ## 4. Build the findings
 
 1. **Download the high-resolution images** from each kept screen's
-   `image_url` (the inline previews are too small), shrink them to about
-   1200px on the long edge, and add them to the canvas. Image URLs expire
-   after 30 days, so never link to them; link to `mobbin_url`.
+   `image_url`, shrink them to about 1200px on the long edge, and add them to
+   the canvas.
 2. **One findings board under each track board**, in this order:
    - Answers, each with its confidence
    - Patterns, each with its "For `<product>`" line and its screen images,
-     every image linked to its `mobbin_url`
+     every image linked to its `mobbin_url`, and any unconfirmed detail marked
+     as such
    - "Not found"
    - "Not this"
 3. **A short summary across the tracks**: what they say together, and which
    questions had no precedent.
+4. **Report the screens kept per track**, counted from the findings.
 
-Count the screens kept per track from the agents' findings and report the
-count. Do not estimate it.
+The step is done when every track has a findings board, the summary is
+written, and the counts are reported alongside the Mobbin usage notice.
 
 ## 5. Rules learned
 
-- Do not trust the "likely in" app guesses. Most named apps never surfaced in
-  past runs; the agent rules above search for patterns for this reason.
-- Notes made from low-resolution previews cannot confirm fine details such as
-  tabular numerals. Say so on the board wherever a finding rests on one.
-- Never move or edit existing boards; add new ones.
-- Count the screens kept rather than estimating.
+- **Add new boards only.** Never move or edit an existing board.
+- **Count the screens kept** from the findings rather than estimating.
