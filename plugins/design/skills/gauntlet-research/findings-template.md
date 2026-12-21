@@ -17,19 +17,13 @@ Screens (up to 4):
 
 - [<app> - <screen>](<mobbin_url>) - image_url: <image_url>
 
-## Gaps
+## Not found
 
 - <question or part of one that no screen answered>
 
-## Anti-examples
+## Rejected
 
-- [<app> - <screen>](<mobbin_url>) - <why it looks close but is not this>
-
-## Searches run
-
-| # | Query | Platform | Kept |
-| --- | --- | --- | --- |
-| 1 | <query> | ios / web | <n> |
+- [<app> - <screen>](<mobbin_url>) - <why it looks close but does not answer the question>
 
 ## Mobbin usage notice
 

@@ -73,7 +73,7 @@ format.
      every image linked to its `mobbin_url`, and any unconfirmed detail marked
      as such
    - "Not found"
-   - "Not this"
+   - "Rejected"
 3. **A short summary across the tracks**: what they say together, and which
    questions had no precedent.
 4. **Report the screens kept per track**, counted from the findings.
