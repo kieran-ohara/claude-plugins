@@ -12,19 +12,7 @@ and put the plan and the findings on the canvas the brief belongs to.
 The product the research serves is named in the brief. Everywhere below,
 `<product>` means that name.
 
-## 1. Set-up check
-
-Say this up front, before anything else:
-
-> mobbin.com must be an allowed domain, or no screens can be downloaded.
-
-Then run one test download: a single Mobbin `search_screens` call with
-`limit: 1`, and download that result's `image_url` to a scratch directory.
-Searches work without the domain and only downloads fail, so this is the one
-check that catches it before the agents spend their searches. The step is done
-when the image file is on disk; if the download fails, stop and report it.
-
-## 2. Plan
+## 1. Plan
 
 Write the plan before any search.
 
@@ -44,7 +32,7 @@ Write the plan before any search.
 The step is done when the overview board and every track board are on the
 canvas.
 
-## 3. Search
+## 2. Search
 
 Dispatch one agent per track, in one message so they run in parallel. Give
 each agent its track's board content, the brief's one-line intent, the shared
@@ -74,7 +62,7 @@ format.
 - **Return Mobbin's `ai_usage_notice`, and any Mobbin access error, word for
   word** in the findings, so it reaches the user unchanged.
 
-## 4. Build the findings
+## 3. Build the findings
 
 1. **Download the high-resolution images** from each kept screen's
    `image_url`, shrink them to about 1200px on the long edge, and add them to
@@ -93,7 +81,7 @@ format.
 The step is done when every track has a findings board, the summary is
 written, and the counts are reported alongside the Mobbin usage notice.
 
-## 5. Rules learned
+## 4. Rules learned
 
 - **Add new boards only.** Never move or edit an existing board.
 - **Count the screens kept** from the findings rather than estimating.
