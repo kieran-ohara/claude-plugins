@@ -9,7 +9,8 @@
       "source": "./plugins/design",
       "description": "Skills for reviewing and critiquing user interface design",
       "skills": [
-        "./skills/design-review"
+        "./skills/design-review",
+        "./skills/gauntlet-research"
       ]
     },
     {
