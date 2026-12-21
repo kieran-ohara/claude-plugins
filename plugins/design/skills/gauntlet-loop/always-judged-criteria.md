@@ -1,0 +1,5 @@
+- one clear focal point, with nothing that decorates rather than informs
+- copy that says the right thing in each state
+- text that is easy to read, with meaning that never rests on colour alone
+- alignment and spacing that hold together, with nothing broken or clipped
+- every control, hint and count makes sense in the state its board shows

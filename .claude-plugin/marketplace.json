@@ -10,6 +10,7 @@
       "description": "Skills for reviewing and critiquing user interface design",
       "skills": [
         "./skills/design-review",
+        "./skills/gauntlet-loop",
         "./skills/gauntlet-research"
       ]
     },
