@@ -43,6 +43,7 @@
         "./skills/langfuse",
         "./skills/prune-branches",
         "./skills/reclaim-disk-space",
+        "./skills/review-loop-implement",
         "./skills/study-domain",
         "./skills/triage-prs"
       ]
