@@ -56,6 +56,11 @@ Instruct each subagent to:
    - Incomplete implementations
    - Potential scalability or performance concerns
 
+5. **Report what could not be found**: when a data pattern or implementation
+   is not there, say what was searched for and where, what the architecture
+   led you to expect, and where it would belong in the codebase. Record it as
+   a gap.
+
 ## Output
 
 Present the analysis results directly in the conversation. For each use case, report:
